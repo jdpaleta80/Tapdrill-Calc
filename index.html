@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BTM - DrillTap AI | Producción</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @theme {
+            --font-sans: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+            --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+        }
+        body { background-color: #0D0D0F; color: #F0EFF5; font-family: 'Space Grotesk', sans-serif; }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #111114; }
+        ::-webkit-scrollbar-thumb { background: #26262E; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #3D8EFF; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        // --- CONSTANTES COMPLETAS ---
+        const DRILL_TABLE = [
+            {n:"#80",d:0.0135},{n:"#79",d:0.0145},{n:"#78",d:0.0160},{n:"#77",d:0.0180},{n:"#76",d:0.0200},{n:"#75",d:0.0210},{n:"#74",d:0.0225},{n:"#73",d:0.0240},
+            {n:"#72",d:0.0250},{n:"#71",d:0.0260},{n:"#70",d:0.0280},{n:"#69",d:0.0292},{n:"#68",d:0.0310},{n:"#67",d:0.0320},{n:"#66",d:0.0330},{n:"#65",d:0.0350},
+            {n:"#64",d:0.0360},{n:"#63",d:0.0370},{n:"#62",d:0.0380},{n:"#61",d:0.0390},{n:"#60",d:0.0400},{n:"#59",d:0.0410},{n:"#58",d:0.0420},{n:"#57",d:0.0430},
+            {n:"#56",d:0.0465},{n:'3/64"',d:0.04688,frac:true},{n:"#55",d:0.0520},{n:"#54",d:0.0550},{n:"#53",d:0.0595},{n:'1/16"',d:0.06250,frac:true},{n:"#52",d:0.0635},{n:"#51",d:0.0670},
+            {n:"#50",d:0.0700},{n:"#49",d:0.0730},{n:"#48",d:0.0760},{n:'5/64"',d:0.07813,frac:true},{n:"#47",d:0.0785},{n:"#46",d:0.0810},{n:"#45",d:0.0820},{n:"#44",d:0.0860},
+            {n:"#43",d:0.0890},{n:"#42",d:0.0935},{n:'3/32"',d:0.09375,frac:true},{n:"#41",d:0.0960},{n:"#40",d:0.0980},{n:"#39",d:0.0995},{n:"#38",d:0.1015},{n:"#37",d:0.1040},
+            {n:"#36",d:0.1065},{n:'7/64"',d:0.10938,frac:true},{n:"#35",d:0.1100},{n:"#34",d:0.1110},{n:"#33",d:0.1130},{n:"#32",d:0.1160},{n:"#31",d:0.1200},{n:'1/8"',d:0.12500,frac:true},
+            {n:"#30",d:0.1285},{n:"#29",d:0.1360},{n:"#28",d:0.1405},{n:'9/64"',d:0.14063,frac:true},{n:"#27",d:0.1440},{n:"#26",d:0.1470},{n:"#25",d:0.1495},{n:"#24",d:0.1520},
+            {n:"#23",d:0.1540},{n:'5/32"',d:0.15625,frac:true},{n:"#22",d:0.1570},{n:"#21",d:0.1590},{n:"#20",d:0.1610},{n:"#19",d:0.1660},{n:"#18",d:0.1695},{n:'11/64"',d:0.17188,frac:true},
+            {n:"#17",d:0.1730},{n:"#16",d:0.1770},{n:"#15",d:0.1800},{n:"#14",d:0.1820},{n:"#13",d:0.1850},{n:'3/16"',d:0.18750,frac:true},{n:"#12",d:0.1890},{n:"#11",d:0.1910},
+            {n:"#10",d:0.1935},{n:"#9",d:0.1960},{n:"#8",d:0.1990},{n:"#7",d:0.2010},{n:'13/64"',d:0.20313,frac:true},{n:"#6",d:0.2040},{n:"#5",d:0.2055},{n:"#4",d:0.2090},
+            {n:"#3",d:0.2130},{n:'7/32"',d:0.21875,frac:true},{n:"#2",d:0.2210},{n:"#1",d:0.2280},{n:"A",d:0.2340,ltr:true},{n:'15/64"',d:0.23438,frac:true},{n:"B",d:0.2380,ltr:true},
+            {n:"C",d:0.2420,ltr:true},{n:"D",d:0.2460,ltr:true},{n:'1/4"',d:0.25000,frac:true},{n:"E",d:0.2500,ltr:true},{n:"F",d:0.2570,ltr:true},{n:"G",d:0.2610,ltr:true},
+            {n:'17/64"',d:0.26563,frac:true},{n:"H",d:0.2660,ltr:true},{n:"I",d:0.2720,ltr:true},{n:"J",d:0.2770,ltr:true},{n:"K",d:0.2810,ltr:true},{n:'9/32"',d:0.28125,frac:true},
+            {n:"L",d:0.2900,ltr:true},{n:"M",d:0.2950,ltr:true},{n:'19/64"',d:0.29688,frac:true},{n:"N",d:0.3020,ltr:true},{n:'5/16"',d:0.31250,frac:true},{n:"O",d:0.3160,ltr:true},
+            {n:"P",d:0.3230,ltr:true},{n:'21/64"',d:0.32813,frac:true},{n:"Q",d:0.3320,ltr:true},{n:"R",d:0.3390,ltr:true},{n:'11/32"',d:0.34375,frac:true},{n:"S",d:0.3480,ltr:true},
+            {n:"T",d:0.3580,ltr:true},{n:'23/64"',d:0.35938,frac:true},{n:"U",d:0.3680,ltr:true},{n:'3/8"',d:0.37500,frac:true},{n:"V",d:0.3770,ltr:true},{n:"W",d:0.3860,ltr:true},
+            {n:'25/64"',d:0.39063,frac:true},{n:"X",d:0.3970,ltr:true},{n:"Y",d:0.4040,ltr:true},{n:'13/32"',d:0.40625,frac:true},{n:"Z",d:0.4130,ltr:true},{n:'27/64"',d:0.42188,frac:true},
+            {n:'7/16"',d:0.43750,frac:true},{n:'29/64"',d:0.45313,frac:true},{n:'15/32"',d:0.46875,frac:true},{n:'31/64"',d:0.48438,frac:true},{n:'1/2"',d:0.50000,frac:true},{n:'33/64"',d:0.51563,frac:true},
+            {n:'17/32"',d:0.53125,frac:true},{n:'35/64"',d:0.54688,frac:true},{n:'9/16"',d:0.56250,frac:true},{n:'37/64"',d:0.57813,frac:true},{n:'19/32"',d:0.59375,frac:true},{n:'39/64"',d:0.60938,frac:true},
+            {n:'5/8"',d:0.62500,frac:true},{n:'41/64"',d:0.64063,frac:true},{n:'21/32"',d:0.65625,frac:true},{n:'43/64"',d:0.67188,frac:true},{n:'11/16"',d:0.68750,frac:true},{n:'45/64"',d:0.70313,frac:true}
+        ];
+
+        const METRIC_SIZES = {"M1.0":{c:0.25},"M1.2":{c:0.25},"M1.4":{c:0.3},"M1.6":{c:0.35},"M2.0":{c:0.4},"M2.5":{c:0.45},"M3.0":{c:0.5},"M3.5":{c:0.6},"M4.0":{c:0.7},"M4.5":{c:0.75},"M5.0":{c:0.8},"M6.0":{c:1.0,f:0.75},"M7.0":{c:1.0},"M8.0":{c:1.25,f:1.0},"M9.0":{c:1.25,f:1.0},"M10.0":{c:1.5,f:1.25,ff:1.0},"M11.0":{c:1.5},"M12.0":{c:1.75,f:1.5,ff:1.25},"M14.0":{c:2.0,f:1.5},"M16.0":{c:2.0,f:1.5},"M18.0":{c:2.5,f:1.5},"M20.0":{c:2.5,f:1.5},"M22.0":{c:2.5,f:1.5},"M24.0":{c:3.0,f:2.0},"M27.0":{c:3.0,f:2.0},"M30.0":{c:3.5,f:2.0}};
+        const UNC_DATA = [{s:"#0",tpi:80,maj:0.060},{s:"#1",tpi:64,maj:0.073},{s:"#2",tpi:56,maj:0.086},{s:"#3",tpi:48,maj:0.099},{s:"#4",tpi:40,maj:0.112},{s:"#5",tpi:40,maj:0.125},{s:"#6",tpi:32,maj:0.138},{s:"#8",tpi:32,maj:0.164},{s:"#10",tpi:24,maj:0.190},{s:"#12",tpi:24,maj:0.216},{s:'1/4"',tpi:20,maj:0.250},{s:'5/16"',tpi:18,maj:0.3125},{s:'3/8"',tpi:16,maj:0.375},{s:'7/16"',tpi:14,maj:0.4375},{s:'1/2"',tpi:13,maj:0.500},{s:'9/16"',tpi:12,maj:0.5625},{s:'5/8"',tpi:11,maj:0.625},{s:'3/4"',tpi:10,maj:0.750},{s:'7/8"',tpi:9,maj:0.875},{s:'1"',tpi:8,maj:1.000}];
+        const UNF_DATA = [{s:"#0",tpi:80,maj:0.060},{s:"#1",tpi:72,maj:0.073},{s:"#2",tpi:64,maj:0.086},{s:"#3",tpi:56,maj:0.099},{s:"#4",tpi:48,maj:0.112},{s:"#5",tpi:44,maj:0.125},{s:"#6",tpi:40,maj:0.138},{s:"#8",tpi:36,maj:0.164},{s:"#10",tpi:32,maj:0.190},{s:"#12",tpi:28,maj:0.216},{s:'1/4"',tpi:28,maj:0.250},{s:'5/16"',tpi:24,maj:0.3125},{s:'3/8"',tpi:24,maj:0.375},{s:'7/16"',tpi:20,maj:0.4375},{s:'1/2"',tpi:20,maj:0.500},{s:'9/16"',tpi:18,maj:0.5625},{s:'5/8"',tpi:18,maj:0.625},{s:'3/4"',tpi:16,maj:0.750},{s:'7/8"',tpi:14,maj:0.875},{s:'1"',tpi:12,maj:1.000}];
+        
+        const TINFO = {
+            cut:{name:"Cut Tap — Corte recto",desc:"Remueve material cortando viruta con flautas rectas. Uso general en aceros y plásticos.",tags:[{t:"Agujero pasado",c:"blue"},{t:"Propósito general",c:"green"}],warn:null,cap:"STRAIGHT FLUTE"},
+            forming:{name:"Forming Tap — Laminado",desc:"Desplaza material por extrusión sin generar viruta. Produce hilos más resistentes.",tags:[{t:"Sin viruta",c:"green"},{t:"Dúctiles",c:"amber"}],warn:"Broca MÁS GRANDE. No usar en fundición.",cap:"ROLL FORMING"},
+            spiral_flute:{name:"Spiral Flute — Helicoidal",desc:"Extraen viruta hacia arriba. Ideal para agujero ciego en aluminio.",tags:[{t:"Agujero ciego",c:"green"},{t:"Aluminio",c:"blue"}],warn:null,cap:"45° HELICAL"},
+            spiral_point:{name:"Spiral Point — Gun Tap",desc:"Punta angular expulsa viruta hacia adelante. Resistente.",tags:[{t:"Agujero pasado",c:"amber"},{t:"Alta velocidad",c:"green"}],warn:"SOLO agujero pasado.",cap:"GUN POINT"},
+            hand:{name:"Hand Tap Set",desc:"Secuencia Taper → Plug → Bottoming para rosca manual.",tags:[{t:"Inicio manual",c:"blue"}],warn:null,cap:"HAND SET"}
+        };
+
+        const SVGS = {
+            cut: <svg viewBox="0 0 280 90"><rect x="19" y="30" width="45" height="30" rx="3" fill="#3A3A48"/><rect x="74" y="32" width="150" height="26" fill="#22222E"/><line x1="90" y2="58" x2="90" y1="32" stroke="#000" strokeWidth="3"/><text x="140" y="80" textAnchor="middle" fill="#555" fontSize="10">STRAIGHT FLUTE</text></svg>,
+            forming: <svg viewBox="0 0 280 90"><rect x="74" y="32" width="150" height="26" fill="#1A5C40"/><circle cx="100" cy="32" r="3" fill="#34C77B"/><circle cx="130" cy="58" r="3" fill="#34C77B"/><text x="140" y="80" textAnchor="middle" fill="#34C77B" fontSize="10">FORMING LOBE</text></svg>,
+            spiral_flute: <svg viewBox="0 0 280 90"><rect x="74" y="32" width="150" height="26" fill="#1A3A6A"/><path d="M74,32 Q110,50 150,32" stroke="#3D8EFF" fill="none" strokeWidth="3"/><text x="140" y="80" textAnchor="middle" fill="#3D8EFF" fontSize="10">HELI-PATH</text></svg>,
+            spiral_point: <svg viewBox="0 0 280 90"><rect x="74" y="32" width="130" height="26" fill="#5A3A00"/><path d="M204,32 L250,45 L204,58 Z" fill="#F5A623"/><text x="140" y="80" textAnchor="middle" fill="#F5A623" fontSize="10">GUN POINT</text></svg>,
+            hand: <svg viewBox="0 0 280 90"><rect x="50" y="20" width="20" height="40" fill="#333"/><rect x="130" y="20" width="20" height="40" fill="#444"/><rect x="210" y="20" width="20" height="40" fill="#555"/><text x="140" y="80" textAnchor="middle" fill="#777" fontSize="10">SET TAPS</text></svg>
+        };
+
+        // --- COMPONENTE APP ---
+        function App() {
+            const [system, setSystem] = useState('metric');
+            const [tapType, setTapType] = useState('cut');
+            const [size, setSize] = useState('M6.0');
+            const [pitch, setPitch] = useState(1.0);
+            const [engagement, setEngagement] = useState(75);
+            const [result, setResult] = useState(null);
+            const [projectItems, setProjectItems] = useState([]);
+            const [projectName, setProjectName] = useState('');
+
+            const sizes = useMemo(() => {
+                if (system === 'metric') return Object.keys(METRIC_SIZES);
+                return (system === 'unc' ? UNC_DATA : UNF_DATA).map(d => d.s);
+            }, [system]);
+
+            const pitchesForSize = useMemo(() => {
+                if (system === 'metric') {
+                    const d = METRIC_SIZES[size]; if (!d) return [];
+                    const p = [{v: d.c, l: `Grueso (${d.c})`}];
+                    if (d.f) p.push({v: d.f, l: `Fino (${d.f})`});
+                    return p;
+                } else {
+                    const row = (system === 'unc' ? UNC_DATA : UNF_DATA).find(r => r.s === size);
+                    return row ? [{v: row.tpi, l: `${row.tpi} TPI`}] : [];
+                }
+            }, [system, size]);
+
+            useEffect(() => { setSize(sizes[0]); }, [sizes]);
+            useEffect(() => { if (pitchesForSize[0]) setPitch(pitchesForSize[0].v); }, [pitchesForSize]);
+
+            const handleCalculate = () => {
+                const isMetric = system === 'metric';
+                const engF = engagement / 75;
+                let targetMM;
+                if (isMetric) {
+                    const D = parseFloat(size.replace('M',''));
+                    targetMM = tapType === 'forming' ? D - (0.72 * pitch * engF) : D - (pitch * engF);
+                } else {
+                    const D = (system === 'unc' ? UNC_DATA : UNF_DATA).find(r => r.s === size).maj;
+                    const tIn = tapType === 'forming' ? D - (0.72 / pitch * engF) : D - (0.974 / pitch * engF);
+                    targetMM = tIn * 25.4;
+                }
+                const best = [...DRILL_TABLE].sort((a,b) => Math.abs(a.d - targetMM/25.4) - Math.abs(b.d - targetMM/25.4))[0];
+                setResult({ 
+                    label: `${size} x ${pitch}${isMetric?'mm':'TPI'}`, 
+                    mm: targetMM, 
+                    drill: best, 
+                    type: tapType,
+                    tapTypeName: TINFO[tapType].name.split('—')[0].trim(),
+                    eng: engagement,
+                    isMetric: isMetric
+                });
+            };
+
+            const addToProject = () => {
+                if(result) setProjectItems(prev => [...prev, {...result, id: Date.now()}]);
+            };
+
+            const downloadPDF = () => {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+                doc.text(`Proyecto: ${projectName || 'BTM Report'}`, 10, 10);
+                projectItems.forEach((it, i) => {
+                    doc.text(`${i+1}. ${it.label} | Broca: ${it.drill.n} (${(it.drill.d*25.4).toFixed(2)}mm)`, 10, 20 + (i*10));
+                });
+                doc.save('BTM_Proyecto.pdf');
+            };
+
+            return (
+                <div className="min-h-screen pb-20 selection:bg-blue-500/30">
+                    <header className="sticky top-0 bg-[#111114]/90 backdrop-blur border-b border-white/5 h-14 flex items-center justify-between px-6 z-50">
+                        <div className="flex items-center gap-3">
+                            <span className="text-[#00D4CC] font-mono text-[10px] font-bold border border-[#00D4CC]/30 px-2 py-1 rounded bg-[#00D4CC]/5">BTM</span>
+                            <span className="font-bold text-sm tracking-tight text-white">DrillTap AI</span>
+                        </div>
+                        <div className="text-[9px] font-mono text-gray-700 uppercase tracking-widest hidden sm:block">Full Web Build v2.5</div>
+                    </header>
+
+                    <main className="max-w-4xl mx-auto px-6 py-12">
+                        <section className="mb-14">
+                            <div className="flex items-center gap-2 mb-3">
+                                <div className="w-1.5 h-1.5 rounded-full bg-[#00D4CC] shadow-[0_0_8px_#00D4CC]"></div>
+                                <span className="text-[10px] font-mono font-bold text-gray-600 tracking-widest uppercase">Manufactura Avanzada</span>
+                            </div>
+                            <h1 className="text-[32px] md:text-[45px] font-bold tracking-tighter leading-[0.95] text-white">
+                                Calculadora de Broca <br/>
+                                <span className="text-[#3D8EFF]">para Machueleado</span>
+                            </h1>
+                        </section>
+
+                        <div className="bg-[#17171B] border border-white/5 rounded-[2rem] p-6 sm:p-10 shadow-2xl relative overflow-hidden mb-10">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                                <div className="space-y-2">
+                                    <label className="text-[10px] font-bold text-gray-600 uppercase tracking-widest">Sistema de Rosca</label>
+                                    <select value={system} onChange={e=>setSystem(e.target.value)} className="w-full bg-[#1E1E24] border border-white/10 rounded-xl px-5 py-4 text-sm font-medium focus:border-[#3D8EFF] outline-none transition-all">
+                                        <option value="metric">Métrica (M)</option>
+                                        <option value="unc">UNC (Imperial Grueso)</option>
+                                        <option value="unf">UNF (Imperial Fino)</option>
+                                    </select>
+                                </div>
+                                <div className="space-y-2">
+                                    <label className="text-[10px] font-bold text-gray-600 uppercase tracking-widest">Tipo de Machuelo</label>
+                                    <select value={tapType} onChange={e=>setTapType(e.target.value)} className="w-full bg-[#1E1E24] border border-white/10 rounded-xl px-5 py-4 text-sm font-medium focus:border-[#3D8EFF] outline-none transition-all">
+                                        <option value="cut">Corte Recto (HSS)</option>
+                                        <option value="forming">Laminador (Chipless)</option>
+                                        <option value="spiral_flute">Hélicoidal (Ciego)</option>
+                                        <option value="spiral_point">Gun Tap (Pasado)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div className="bg-[#111114]/50 border border-white/5 rounded-2xl p-5 mb-8 flex flex-col sm:flex-row gap-6">
+                                <div className="w-full sm:w-40 h-24 rounded-lg bg-[#0D0D11] border border-white/5 p-2 flex items-center justify-center">
+                                    {SVGS[tapType]}
+                                </div>
+                                <div className="flex-1 py-1">
+                                    <h3 className="text-sm font-bold text-white mb-1">{TINFO[tapType].name}</h3>
+                                    <p className="text-xs text-gray-500 leading-relaxed">{TINFO[tapType].desc}</p>
+                                    <div className="flex gap-2 mt-3">
+                                        {TINFO[tapType].tags.map(t=><span key={t.t} className="text-[8px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full border border-current opacity-60" style={{color: t.c}}>{t.t}</span>)}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-10">
+                                <div className="space-y-2">
+                                    <label className="text-[10px] font-bold text-gray-600 uppercase tracking-widest">Tamaño Nominal</label>
+                                    <select value={size} onChange={e=>setSize(e.target.value)} className="w-full bg-[#1E1E24] border border-white/10 rounded-xl px-5 py-4 text-sm font-bold text-white outline-none">
+                                        {sizes.map(s=><option key={s} value={s}>{s}</option>)}
+                                    </select>
+                                </div>
+                                <div className="space-y-2">
+                                    <label className="text-[10px] font-bold text-gray-600 uppercase tracking-widest">{system==='metric'?'Paso (mm)':'Hilos (TPI)'}</label>
+                                    <select value={pitch} onChange={e=>setPitch(e.target.value)} className="w-full bg-[#1E1E24] border border-white/10 rounded-xl px-5 py-4 text-sm font-bold text-white outline-none">
+                                        {pitchesForSize.map(p=><option key={p.v} value={p.v}>{p.l}</option>)}
+                                    </select>
+                                </div>
+                                <div className="space-y-2">
+                                    <label className="text-[10px] font-bold text-gray-600 uppercase tracking-widest">% Enganche</label>
+                                    <select value={engagement} onChange={e=>setEngagement(e.target.value)} className="w-full bg-[#1E1E24] border border-white/10 rounded-xl px-5 py-4 text-sm font-bold text-white outline-none">
+                                        <option value="75">75% Estándar</option>
+                                        <option value="65">65% Inox / Hard</option>
+                                        <option value="60">60% Duros</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div className="flex flex-col sm:flex-row gap-3">
+                                <button onClick={handleCalculate} className="flex-1 bg-[#3D8EFF] hover:bg-[#5AA2FF] text-white font-bold py-5 rounded-2xl shadow-[0_0_20px_#3D8EFF33] transition-all transform active:scale-95 text-sm uppercase tracking-widest">
+                                    Calcular Broca →
+                                </button>
+                                {result && (
+                                    <button onClick={addToProject} className="sm:px-10 bg-[#1E1E24] text-white font-bold py-5 rounded-2xl border border-white/5 hover:bg-[#26262E] transition-all text-sm uppercase tracking-widest">
+                                        + Agregar
+                                    </button>
+                                )}
+                            </div>
+
+                            {result && (
+                                <div className="mt-10 pt-10 border-t border-white/5 space-y-6">
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                        <div className="bg-gradient-to-br from-[#3D8EFF]/15 to-transparent border-l-4 border-l-[#3D8EFF] border-y border-r border-white/5 p-5 rounded-r-2xl">
+                                            <span className="text-[9px] font-bold text-gray-500 uppercase tracking-widest block mb-1">Métrica Sugerida</span>
+                                            <span className="text-3xl font-mono font-bold text-[#3D8EFF]">{result.mm.toFixed(2)}<span className="text-sm ml-1">mm</span></span>
+                                        </div>
+                                        <div className="bg-white/[0.03] border border-white/5 p-5 rounded-2xl">
+                                            <span className="text-[9px] font-bold text-gray-500 uppercase tracking-widest block mb-1">Equivalente ANSI</span>
+                                            <span className="text-3xl font-mono font-bold text-white">{result.drill.n}</span>
+                                        </div>
+                                        <div className="bg-white/[0.03] border border-white/5 p-5 rounded-2xl">
+                                            <span className="text-[9px] font-bold text-gray-500 uppercase tracking-widest block mb-1">Decimal</span>
+                                            <span className="text-3xl font-mono font-bold text-gray-400">{result.drill.d.toFixed(4)}<span className="text-sm ml-1">"</span></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* SECCION PROYECTO */}
+                        <section className="bg-[#17171B] border border-white/5 rounded-[2rem] p-6 sm:p-10 shadow-2xl">
+                            <div className="flex items-center justify-between mb-8">
+                                <h2 className="text-[10px] font-bold text-gray-600 uppercase tracking-[0.2em]">Lista de Proyecto</h2>
+                                {projectItems.length > 0 && <button onClick={()=>setProjectItems([])} className="text-[10px] text-red-500 font-bold uppercase tracking-widest hover:underline">Limpiar</button>}
+                            </div>
+
+                            <input type="text" value={projectName} onChange={e=>setProjectName(e.target.value)} placeholder="Ej: Cuerpo de Válvula #102..." className="w-full bg-[#1E1E24] border border-white/5 rounded-2xl px-6 py-4 text-sm mb-6 outline-none focus:border-[#00D4CC] transition-all"/>
+
+                            {projectItems.length === 0 ? (
+                                <div className="text-center py-20 border border-dashed border-white/5 rounded-3xl text-gray-700 text-sm italic font-medium tracking-tight">Aún no hay barrenos guardados.</div>
+                            ) : (
+                                <div className="space-y-3 mb-10">
+                                    {projectItems.map(it => (
+                                        <div key={it.id} className="flex items-center justify-between bg-[#1E1E24] p-5 rounded-2xl border border-white/5">
+                                            <div>
+                                                <div className="text-sm font-bold text-white">{it.label}</div>
+                                                <div className="text-[10px] text-gray-500 uppercase font-mono mt-1">{it.tapTypeName} · {it.eng}% Eng.</div>
+                                            </div>
+                                            <div className="text-right">
+                                                <div className="text-lg font-mono font-bold text-[#3D8EFF]">{it.isMetric ? it.mm.toFixed(2)+'mm' : it.drill.n}</div>
+                                                <button onClick={()=>setProjectItems(prev=>prev.filter(x=>x.id!==it.id))} className="text-[9px] text-gray-700 hover:text-red-500 font-bold uppercase tracking-widest mt-1">Eliminar</button>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+
+                            {projectItems.length > 0 && <button onClick={downloadPDF} className="w-full bg-[#3D8EFF] text-white font-bold py-5 rounded-2xl flex items-center justify-center gap-3 text-sm uppercase tracking-widest active:scale-95 transition-all">↓ Descargar Reporte PDF</button>}
+                        </section>
+                    </main>
+
+                    <footer className="text-center py-20 opacity-20 hover:opacity-100 transition-opacity">
+                        <p className="text-[9px] font-mono font-bold uppercase tracking-[0.4em] text-gray-500">
+                            DrillTap AI · All-In-One Static Build
+                        </p>
+                        <p className="text-[8px] text-gray-600 mt-2">ANSI/ASME B1.1 · B1.13M · DIN 336/338</p>
+                    </footer>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
